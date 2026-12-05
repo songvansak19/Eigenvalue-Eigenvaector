@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Diagonalization Visualizer (A = P D P⁻¹)</title>
+  <title>Diagonalization Visualizer (Aⁿ = P Dⁿ P⁻¹)</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -104,7 +104,7 @@
       grid-template-columns: repeat(3, 1fr);
       gap: 12px;
       text-align: center;
-      margin: 18px 0 22px;
+      margin: 18px 0 20px;
       padding: 12px;
       background: #f8fafc;
       border-radius: 10px;
@@ -123,6 +123,26 @@
     }
     .control-group {
       margin-bottom: 16px;
+    }
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 10px;
+    }
+    .label-row label {
+      margin-bottom: 0;
+    }
+    .formula-pill {
+      font-size: 0.82rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #4f46e5;
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 600;
     }
     label {
       display: block;
@@ -163,7 +183,7 @@
       margin-top: 6px;
       padding: 0 2px;
     }
-    .mark {
+    .mark, .power-mark {
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -174,7 +194,7 @@
       user-select: none;
       transition: color 0.15s;
     }
-    .mark::before {
+    .mark::before, .power-mark::before {
       content: "";
       width: 2px;
       height: 7px;
@@ -182,18 +202,19 @@
       margin-bottom: 4px;
       border-radius: 1px;
     }
-    .mark:hover, .mark.active {
+    .mark:hover, .mark.active,
+    .power-mark:hover, .power-mark.active {
       color: #4f46e5;
       font-weight: 700;
     }
-    .mark.active::before {
+    .mark.active::before, .power-mark.active::before {
       background: #4f46e5;
     }
-    #stage-tag {
+    .stage-badge {
       font-weight: 700;
       font-size: 0.9rem;
       color: #1e293b;
-      min-width: 64px;
+      min-width: 72px;
       text-align: right;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       padding-top: 3px;
@@ -205,8 +226,8 @@
     <div class="legend">
       <div class="legend-item"><span class="dot" style="background:#93c5fd;"></span>Transformed grid</div>
       <div class="legend-item"><span class="dot" style="background:#ea580c;"></span>Test vector v (draggable)</div>
-      <div class="legend-item"><span class="dot" style="background:#4ade80;"></span>Eigenvector v₁ (λ₁ = 5)</div>
-      <div class="legend-item"><span class="dot" style="background:#a78bfa;"></span>Eigenvector v₂ (λ₂ = 2)</div>
+      <div class="legend-item"><span class="dot" style="background:#4ade80;"></span><span id="leg-v1">Eigenvector v₁ (λ₁ = 5)</span></div>
+      <div class="legend-item"><span class="dot" style="background:#a78bfa;"></span><span id="leg-v2">Eigenvector v₂ (λ₂ = 2)</span></div>
     </div>
 
     <div class="canvas-wrap">
@@ -228,18 +249,47 @@
         <div class="readout-val" id="val-cur">[1.5, 0.5]</div>
       </div>
       <div>
-        <div class="readout-label">Target Av</div>
+        <div class="readout-label" id="label-out">Target Av</div>
         <div class="readout-val" id="val-out">[6.5, 4.5]</div>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="label-row">
+        <label for="power-slider">Matrix power (n)</label>
+        <span class="formula-pill" id="diag-pill">D = diag(5, 2)</span>
+      </div>
+      <div class="slider-row">
+        <div class="slider-container">
+          <input type="range" id="power-slider" min="0" max="5" step="1" value="1" list="power-ticks" />
+          <datalist id="power-ticks">
+            <option value="0"></option>
+            <option value="1"></option>
+            <option value="2"></option>
+            <option value="3"></option>
+            <option value="4"></option>
+            <option value="5"></option>
+          </datalist>
+          <div class="slider-marks">
+            <span class="power-mark" data-n="0">0</span>
+            <span class="power-mark active" data-n="1">1</span>
+            <span class="power-mark" data-n="2">2</span>
+            <span class="power-mark" data-n="3">3</span>
+            <span class="power-mark" data-n="4">4</span>
+            <span class="power-mark" data-n="5">5</span>
+          </div>
+        </div>
+        <span class="stage-badge" id="power-tag">n = 1</span>
       </div>
     </div>
 
     <div class="control-group">
       <label for="step-select">Diagonalization step</label>
       <select id="step-select">
-        <option value="0">Start (I)</option>
-        <option value="1">Step 1: Change to Eigenbasis (P⁻¹)</option>
-        <option value="2">Step 2: Scale Along Axes (D · P⁻¹)</option>
-        <option value="3">Step 3: Return to Standard Basis (P · D · P⁻¹ = A)</option>
+        <option value="0" id="opt-0">Start (I)</option>
+        <option value="1" id="opt-1">Step 1: Change to Eigenbasis (P⁻¹)</option>
+        <option value="2" id="opt-2">Step 2: Scale Along Axes (D · P⁻¹)</option>
+        <option value="3" id="opt-3">Step 3: Return to Standard Basis (P · D · P⁻¹ = A)</option>
       </select>
     </div>
 
@@ -255,13 +305,13 @@
             <option value="3"></option>
           </datalist>
           <div class="slider-marks">
-            <span class="mark active" data-step="0">Start (I)</span>
-            <span class="mark" data-step="1">P⁻¹</span>
-            <span class="mark" data-step="2">D·P⁻¹</span>
-            <span class="mark" data-step="3">P·D·P⁻¹ (A)</span>
+            <span class="mark active" data-step="0" id="mark-0">Start (I)</span>
+            <span class="mark" data-step="1" id="mark-1">P⁻¹</span>
+            <span class="mark" data-step="2" id="mark-2">D·P⁻¹</span>
+            <span class="mark" data-step="3" id="mark-3">P·D·P⁻¹ (A)</span>
           </div>
         </div>
-        <span id="stage-tag">I</span>
+        <span class="stage-badge" id="stage-tag">I</span>
       </div>
     </div>
   </div>
@@ -275,27 +325,166 @@
     const slider = document.getElementById('progress');
     const sliderLabel = document.getElementById('slider-label');
     const stageTag = document.getElementById('stage-tag');
+    const powerSlider = document.getElementById('power-slider');
+    const powerTag = document.getElementById('power-tag');
+    const diagPill = document.getElementById('diag-pill');
+    const legV1 = document.getElementById('leg-v1');
+    const legV2 = document.getElementById('leg-v2');
     const valIn = document.getElementById('val-in');
     const valCur = document.getElementById('val-cur');
     const valOut = document.getElementById('val-out');
+    const labelOut = document.getElementById('label-out');
+    const opt2 = document.getElementById('opt-2');
+    const opt3 = document.getElementById('opt-3');
+    const mark2 = document.getElementById('mark-2');
+    const mark3 = document.getElementById('mark-3');
     const marks = document.querySelectorAll('.mark');
+    const powerMarks = document.querySelectorAll('.power-mark');
 
     // Matrices for A = [[4, 1], [2, 3]]
     // v1 = [1, 1] (λ1 = 5), v2 = [1, -2] (λ2 = 2)
-    const I     = [1, 0, 0, 1];
-    const Pinv  = [2/3, 1/3, 1/3, -1/3];
-    const DPinv = [10/3, 5/3, 2/3, -2/3];
-    const A     = [4, 1, 2, 3];
+    const LAMBDA1 = 5;
+    const LAMBDA2 = 2;
+    const I    = [1, 0, 0, 1];
+    const P    = [1, 1, 1, -2];
+    const Pinv = [2 / 3, 1 / 3, 1 / 3, -1 / 3];
+
+    let powerN = 1;
+    let Dn = [5, 0, 0, 2];
+    let DnPinv = [10 / 3, 5 / 3, 2 / 3, -2 / 3];
+    let An = [4, 1, 2, 3];
 
     let v = { x: 1.5, y: 0.5 };
-    let progress = 0; // 0 -> 1 (P^-1) -> 2 (D P^-1) -> 3 (A)
+    let progress = 0; // 0 -> 1 (P^-1) -> 2 (D^n P^-1) -> 3 (A^n)
     let playing = false;
 
     // Camera state for pan & zoom
     const BASE_SCALE = 42;
+    const MIN_ZOOM = 0.0005;
+    const MAX_ZOOM = 4;
     let cam = { x: 0, y: 0, zoom: 1 };
+    let targetCam = { x: 0, y: 0, zoom: 1 };
+    let zoomingAnim = false;
     let dragMode = null; // 'vec' | 'pan' | null
     let lastMouse = { x: 0, y: 0 };
+
+    const SUP_DIGITS = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+    function toSup(num) {
+      return String(num).split('').map(ch => SUP_DIGITS[ch] || ch).join('');
+    }
+
+    function mulMat(m1, m2) {
+      return [
+        m1[0] * m2[0] + m1[1] * m2[2],
+        m1[0] * m2[1] + m1[1] * m2[3],
+        m1[2] * m2[0] + m1[3] * m2[2],
+        m1[2] * m2[1] + m1[3] * m2[3]
+      ];
+    }
+
+    function formatNum(x) {
+      if (Math.abs(x) < 0.05) x = 0;
+      if (Math.abs(x) >= 1000) return Math.round(x).toLocaleString();
+      return x.toFixed(1);
+    }
+
+    function niceStep(rawStep) {
+      if (rawStep <= 0 || !isFinite(rawStep)) return 1;
+      const exp = Math.floor(Math.log10(rawStep));
+      const base = Math.pow(10, exp);
+      const frac = rawStep / base;
+      if (frac <= 1) return 1 * base;
+      if (frac <= 2) return 2 * base;
+      if (frac <= 5) return 5 * base;
+      return 10 * base;
+    }
+
+    function computeIdealZoom() {
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width || 760;
+      const h = rect.height || 410;
+      if (powerN <= 1) return 1;
+
+      const tAn = applyMat(An, v);
+      const tDn = applyMat(DnPinv, v);
+      const maxX = Math.max(Math.abs(tAn.x), Math.abs(tDn.x), Math.abs(v.x), 4);
+      const maxY = Math.max(Math.abs(tAn.y), Math.abs(tDn.y), Math.abs(v.y), 4);
+      const zoomX = (w * 0.40) / (maxX * BASE_SCALE);
+      const zoomY = (h * 0.40) / (maxY * BASE_SCALE);
+      return Math.max(MIN_ZOOM, Math.min(1, Math.min(zoomX, zoomY)));
+    }
+
+    function animateCameraTo(dest) {
+      targetCam = { ...dest };
+      if (!zoomingAnim) {
+        zoomingAnim = true;
+        requestAnimationFrame(stepCamera);
+      }
+    }
+
+    function stepCamera() {
+      if (!zoomingAnim) return;
+      const k = 0.16;
+      const logCur = Math.log(cam.zoom);
+      const logDest = Math.log(targetCam.zoom);
+      cam.zoom = Math.exp(logCur + (logDest - logCur) * k);
+      cam.x += (targetCam.x - cam.x) * k;
+      cam.y += (targetCam.y - cam.y) * k;
+
+      const done =
+        Math.abs(logDest - logCur) < 0.004 &&
+        Math.abs(targetCam.x - cam.x) < 0.5 &&
+        Math.abs(targetCam.y - cam.y) < 0.5;
+
+      if (done) {
+        cam = { ...targetCam };
+        zoomingAnim = false;
+      }
+      draw();
+      if (zoomingAnim) requestAnimationFrame(stepCamera);
+    }
+
+    function updatePower(n, autoZoom = true) {
+      powerN = parseInt(n, 10);
+      powerSlider.value = powerN;
+
+      const l1 = Math.pow(LAMBDA1, powerN);
+      const l2 = Math.pow(LAMBDA2, powerN);
+      Dn = [l1, 0, 0, l2];
+      DnPinv = mulMat(Dn, Pinv);
+      An = mulMat(P, DnPinv);
+
+      const sup = powerN === 1 ? '' : toSup(powerN);
+      const dLabel = `D${sup}`;
+      const aLabel = `A${sup}`;
+
+      powerTag.textContent = `n = ${powerN}`;
+      diagPill.textContent = `${dLabel} = diag(${l1.toLocaleString()}, ${l2.toLocaleString()})`;
+
+      if (powerN === 1) {
+        legV1.textContent = `Eigenvector v₁ (λ₁ = 5)`;
+        legV2.textContent = `Eigenvector v₂ (λ₂ = 2)`;
+      } else {
+        legV1.textContent = `Eigenvector v₁ (λ₁${sup} = ${l1.toLocaleString()})`;
+        legV2.textContent = `Eigenvector v₂ (λ₂${sup} = ${l2.toLocaleString()})`;
+      }
+
+      labelOut.textContent = `Target ${aLabel}v`;
+      opt2.textContent = `Step 2: Scale Along Axes (${dLabel} · P⁻¹)`;
+      opt3.textContent = `Step 3: Return to Standard Basis (P · ${dLabel} · P⁻¹ = ${aLabel})`;
+      mark2.textContent = `${dLabel}·P⁻¹`;
+      mark3.textContent = `P·${dLabel}·P⁻¹ (${aLabel})`;
+
+      powerMarks.forEach(m => {
+        m.classList.toggle('active', parseInt(m.dataset.n, 10) === powerN);
+      });
+
+      if (autoZoom) {
+        animateCameraTo({ x: 0, y: 0, zoom: computeIdealZoom() });
+      } else {
+        draw();
+      }
+    }
 
     function resize() {
       const rect = canvas.getBoundingClientRect();
@@ -318,8 +507,8 @@
 
     function getCurrentMatrix(p) {
       if (p <= 1) return lerpMat(I, Pinv, p);
-      if (p <= 2) return lerpMat(Pinv, DPinv, p - 1);
-      return lerpMat(DPinv, A, p - 2);
+      if (p <= 2) return lerpMat(Pinv, DnPinv, p - 1);
+      return lerpMat(DnPinv, An, p - 2);
     }
 
     function applyMat(m, pt) {
@@ -331,7 +520,7 @@
 
     function invertMat(m) {
       const det = m[0] * m[3] - m[1] * m[2];
-      if (Math.abs(det) < 1e-6) return null;
+      if (Math.abs(det) < 1e-9) return null;
       return [m[3] / det, -m[1] / det, -m[2] / det, m[0] / det];
     }
 
@@ -378,90 +567,152 @@
     function draw() {
       const w = canvas.getBoundingClientRect().width;
       const h = canvas.getBoundingClientRect().height;
+      const s = BASE_SCALE * cam.zoom;
       ctx.clearRect(0, 0, w, h);
 
       const M = getCurrentMatrix(progress);
-      const R = 24;
 
-      // 1. Fixed light background grid
+      // Visible world bounds
+      const topLeft = fromScreen(0, 0);
+      const bottomRight = fromScreen(w, h);
+      const minX = Math.min(topLeft.x, bottomRight.x);
+      const maxX = Math.max(topLeft.x, bottomRight.x);
+      const minY = Math.min(topLeft.y, bottomRight.y);
+      const maxY = Math.max(topLeft.y, bottomRight.y);
+
+      // 1. Adaptive fixed light background grid
+      const bgStep = niceStep(42 / s);
       ctx.strokeStyle = '#f1f5f9';
       ctx.lineWidth = 1;
-      for (let i = -R; i <= R; i++) {
-        let a = toScreen({ x: i, y: -R }), b = toScreen({ x: i, y: R });
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-        a = toScreen({ x: -R, y: i }); b = toScreen({ x: R, y: i });
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      const gx0 = Math.floor(minX / bgStep) * bgStep;
+      for (let x = gx0; x <= maxX + bgStep; x += bgStep) {
+        const px = toScreen({ x, y: 0 }).x;
+        ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke();
+      }
+      const gy0 = Math.floor(minY / bgStep) * bgStep;
+      for (let y = gy0; y <= maxY + bgStep; y += bgStep) {
+        const py = toScreen({ x: 0, y }).y;
+        ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(w, py); ctx.stroke();
       }
 
-      // 2. Transformed grid
+      // 2. Adaptive transformed grid (always spans viewport smoothly & lag-free)
+      const invM = invertMat(M);
       ctx.strokeStyle = 'rgba(147, 197, 253, 0.55)';
       ctx.lineWidth = 1.2;
-      for (let i = -R; i <= R; i++) {
-        let p1 = toScreen(applyMat(M, { x: i, y: -R }));
-        let p2 = toScreen(applyMat(M, { x: i, y: R }));
-        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      if (invM) {
+        const corners = [
+          applyMat(invM, { x: minX, y: minY }),
+          applyMat(invM, { x: maxX, y: minY }),
+          applyMat(invM, { x: minX, y: maxY }),
+          applyMat(invM, { x: maxX, y: maxY })
+        ];
+        let uMin = Infinity, uMax = -Infinity, vMin = Infinity, vMax = -Infinity;
+        for (const c of corners) {
+          if (c.x < uMin) uMin = c.x;
+          if (c.x > uMax) uMax = c.x;
+          if (c.y < vMin) vMin = c.y;
+          if (c.y > vMax) vMax = c.y;
+        }
+        const col1Px = Math.hypot(M[0], M[2]) * s;
+        const col2Px = Math.hypot(M[1], M[3]) * s;
+        const stepU = Math.max(1, niceStep(Math.max(26 / Math.max(col1Px, 1e-6), (uMax - uMin) / 48)));
+        const stepV = Math.max(1, niceStep(Math.max(26 / Math.max(col2Px, 1e-6), (vMax - vMin) / 48)));
 
-        p1 = toScreen(applyMat(M, { x: -R, y: i }));
-        p2 = toScreen(applyMat(M, { x: R, y: i }));
-        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        const uStart = Math.floor(uMin / stepU) * stepU;
+        const vStart = Math.floor(vMin / stepV) * stepV;
+        const padU = stepU * 2;
+        const padV = stepV * 2;
+
+        for (let u = uStart - padU; u <= uMax + padU; u += stepU) {
+          const p1 = toScreen(applyMat(M, { x: u, y: vMin - padV }));
+          const p2 = toScreen(applyMat(M, { x: u, y: vMax + padV }));
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        }
+        for (let vv = vStart - padV; vv <= vMax + padV; vv += stepV) {
+          const p1 = toScreen(applyMat(M, { x: uMin - padU, y: vv }));
+          const p2 = toScreen(applyMat(M, { x: uMax + padU, y: vv }));
+          ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+        }
       }
 
-      // 3. Fixed Reference Axes & Numbers
+      // 3. Fixed Reference Axes & Adaptive Numbers
       ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = 1.5;
-      let o = toScreen({ x: 0, y: 0 });
+      const o = toScreen({ x: 0, y: 0 });
       ctx.beginPath(); ctx.moveTo(0, o.y); ctx.lineTo(w, o.y); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(o.x, 0); ctx.lineTo(o.x, h); ctx.stroke();
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '11px Segoe UI, sans-serif';
-      const step = cam.zoom < 0.5 ? 5 : cam.zoom < 0.85 ? 2 : 1;
+      const labelStep = niceStep(52 / s);
+      const axisY = Math.max(8, Math.min(h - 22, o.y + 5));
+      const axisX = Math.max(38, Math.min(w - 8, o.x - 6));
+
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      for (let i = -R; i <= R; i += step) {
-        if (i === 0) continue;
-        const px = toScreen({ x: i, y: 0 });
-        if (px.x > 10 && px.x < w - 10) ctx.fillText(i, px.x, o.y + 5);
+      const lx0 = Math.floor(minX / labelStep) * labelStep;
+      for (let x = lx0; x <= maxX; x += labelStep) {
+        if (Math.abs(x) < labelStep * 0.01) continue;
+        const px = toScreen({ x, y: 0 }).x;
+        if (px > 16 && px < w - 16) {
+          const txt = Number(x.toPrecision(6)).toLocaleString();
+          ctx.fillText(txt, px, axisY);
+        }
       }
       ctx.textAlign = 'right';
       ctx.textBaseline = 'middle';
-      for (let i = -R; i <= R; i += step) {
-        if (i === 0) continue;
-        const py = toScreen({ x: 0, y: i });
-        if (py.y > 10 && py.y < h - 10) ctx.fillText(i, o.x - 6, py.y);
+      const ly0 = Math.floor(minY / labelStep) * labelStep;
+      for (let y = ly0; y <= maxY; y += labelStep) {
+        if (Math.abs(y) < labelStep * 0.01) continue;
+        const py = toScreen({ x: 0, y }).y;
+        if (py > 14 && py < h - 14) {
+          const txt = Number(y.toPrecision(6)).toLocaleString();
+          ctx.fillText(txt, axisX, py);
+        }
       }
 
-      // 4. Eigenvector lines
-      const e1a = toScreen(applyMat(M, { x: -R, y: -R }));
-      const e1b = toScreen(applyMat(M, { x: R, y: R }));
+      // 4. Infinite Eigenvector lines
+      const worldDiag = Math.hypot(maxX - minX, maxY - minY) * 2 + 100;
+      const d1 = applyMat(M, { x: 1, y: 1 });
+      const d1Len = Math.hypot(d1.x, d1.y) || 1;
+      const e1a = toScreen({ x: -d1.x / d1Len * worldDiag, y: -d1.y / d1Len * worldDiag });
+      const e1b = toScreen({ x:  d1.x / d1Len * worldDiag, y:  d1.y / d1Len * worldDiag });
+
+      const d2 = applyMat(M, { x: 1, y: -2 });
+      const d2Len = Math.hypot(d2.x, d2.y) || 1;
+      const e2a = toScreen({ x: -d2.x / d2Len * worldDiag, y: -d2.y / d2Len * worldDiag });
+      const e2b = toScreen({ x:  d2.x / d2Len * worldDiag, y:  d2.y / d2Len * worldDiag });
+
       ctx.save();
       ctx.setLineDash([6, 5]);
       ctx.strokeStyle = 'rgba(74, 222, 128, 0.7)';
       ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(e1a.x, e1a.y); ctx.lineTo(e1b.x, e1b.y); ctx.stroke();
 
-      const e2a = toScreen(applyMat(M, { x: -R, y: 2 * R }));
-      const e2b = toScreen(applyMat(M, { x: R, y: -2 * R }));
       ctx.strokeStyle = 'rgba(167, 139, 250, 0.7)';
       ctx.beginPath(); ctx.moveTo(e2a.x, e2a.y); ctx.lineTo(e2b.x, e2b.y); ctx.stroke();
       ctx.restore();
 
       // Eigenvector arrows v1=[1,1], v2=[1,-2]
-      const v1Tip = toScreen(applyMat(M, { x: 1, y: 1 }));
-      const v2Tip = toScreen(applyMat(M, { x: 1, y: -2 }));
+      const v1Tip = toScreen(d1);
+      const v2Tip = toScreen(d2);
       drawArrow(o, v1Tip, '#4ade80', 2.5);
       drawArrow(o, v2Tip, '#a78bfa', 2.5);
 
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
       ctx.font = 'bold 12px Segoe UI, sans-serif';
-      ctx.fillStyle = '#16a34a';
-      ctx.fillText('v₁', v1Tip.x + 6, v1Tip.y - 6);
-      ctx.fillStyle = '#7c3aed';
-      ctx.fillText('v₂', v2Tip.x + 8, v2Tip.y + 12);
+      if (Math.hypot(v1Tip.x - o.x, v1Tip.y - o.y) > 8) {
+        ctx.fillStyle = '#16a34a';
+        ctx.fillText('v₁', v1Tip.x + 6, v1Tip.y - 6);
+      }
+      if (Math.hypot(v2Tip.x - o.x, v2Tip.y - o.y) > 8) {
+        ctx.fillStyle = '#7c3aed';
+        ctx.fillText('v₂', v2Tip.x + 8, v2Tip.y + 12);
+      }
 
-      // 5. Target Av (dashed orange)
-      const targetPt = applyMat(A, v);
+      // 5. Target A^n v (dashed orange)
+      const targetPt = applyMat(An, v);
       const targetScreen = toScreen(targetPt);
       drawArrow(o, targetScreen, 'rgba(234, 88, 12, 0.35)', 2, true);
 
@@ -482,18 +733,20 @@
 
       ctx.fillStyle = '#ea580c';
       ctx.font = 'bold 12px Segoe UI, sans-serif';
-      ctx.fillText(`(${curPt.x.toFixed(1)}, ${curPt.y.toFixed(1)})`, curScreen.x - 24, curScreen.y - 12);
+      ctx.fillText(`(${formatNum(curPt.x)}, ${formatNum(curPt.y)})`, curScreen.x - 24, curScreen.y - 12);
 
       // Update Readouts & Active Marks
-      valIn.textContent = `[${v.x.toFixed(1)}, ${v.y.toFixed(1)}]`;
-      valCur.textContent = `[${curPt.x.toFixed(1)}, ${curPt.y.toFixed(1)}]`;
-      valOut.textContent = `[${targetPt.x.toFixed(1)}, ${targetPt.y.toFixed(1)}]`;
+      valIn.textContent = `[${formatNum(v.x)}, ${formatNum(v.y)}]`;
+      valCur.textContent = `[${formatNum(curPt.x)}, ${formatNum(curPt.y)}]`;
+      valOut.textContent = `[${formatNum(targetPt.x)}, ${formatNum(targetPt.y)}]`;
 
-      let activeIdx = Math.round(progress);
+      const activeIdx = Math.round(progress);
       marks.forEach(m => {
         m.classList.toggle('active', parseInt(m.dataset.step, 10) === activeIdx);
       });
 
+      const sup = powerN === 1 ? '' : toSup(powerN);
+      const dLabel = `D${sup}`;
       if (progress < 0.05) {
         sliderLabel.textContent = 'Initial space (I)';
         stageTag.textContent = 'I';
@@ -501,11 +754,11 @@
         sliderLabel.textContent = 'Step 1: Change to Eigenbasis (P⁻¹)';
         stageTag.textContent = 'P⁻¹';
       } else if (progress <= 2) {
-        sliderLabel.textContent = 'Step 2: Pure Scaling along axes (D)';
-        stageTag.textContent = 'D·P⁻¹';
+        sliderLabel.textContent = `Step 2: Pure Scaling along axes (${dLabel})`;
+        stageTag.textContent = `${dLabel}·P⁻¹`;
       } else {
         sliderLabel.textContent = 'Step 3: Return to Standard Basis (P)';
-        stageTag.textContent = 'P·D·P⁻¹';
+        stageTag.textContent = `P·${dLabel}·P⁻¹`;
       }
     }
 
@@ -519,13 +772,15 @@
     }
 
     // Controls
+    powerSlider.addEventListener('input', e => updatePower(e.target.value, true));
+    powerMarks.forEach(m => m.addEventListener('click', () => updatePower(m.dataset.n, true)));
+
     slider.addEventListener('input', e => setStep(e.target.value));
     stepSelect.addEventListener('change', e => setStep(e.target.value));
     marks.forEach(m => m.addEventListener('click', () => setStep(m.dataset.step)));
 
     resetViewBtn.addEventListener('click', () => {
-      cam = { x: 0, y: 0, zoom: 1 };
-      draw();
+      animateCameraTo({ x: 0, y: 0, zoom: computeIdealZoom() });
     });
 
     playBtn.addEventListener('click', () => {
@@ -551,6 +806,7 @@
 
     // Pan, Zoom & Accurate Vector Dragging
     canvas.addEventListener('mousedown', e => {
+      zoomingAnim = false;
       const rect = canvas.getBoundingClientRect();
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
@@ -584,12 +840,14 @@
 
     canvas.addEventListener('wheel', e => {
       e.preventDefault();
+      zoomingAnim = false;
       const factor = e.deltaY < 0 ? 1.12 : 0.89;
-      cam.zoom = Math.max(0.25, Math.min(4, cam.zoom * factor));
+      cam.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, cam.zoom * factor));
       draw();
     }, { passive: false });
 
     resize();
+    updatePower(1, false);
   </script>
 </body>
 </html>
